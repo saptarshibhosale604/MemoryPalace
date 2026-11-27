@@ -9,6 +9,9 @@ const FLOOR_H = ROOM_H + 1;             // 5 - vertical floor-to-floor spacing
 const EW_CORR_LEN = GRID_SIZE - ROOM_W; // 4
 const NS_CORR_LEN = GRID_SIZE - ROOM_D; // 6
 const STAIR_X0 = 1.7, STAIR_X1 = 4.9, STAIR_Z0 = 2.9, STAIR_Z1 = 4.7;
+const stairSpec = gy => (gy & 1)
+  ? { minX: -STAIR_X1, maxX: -STAIR_X0, startX: -STAIR_X0, endX: -STAIR_X1, dir: -1 }
+  : { minX: STAIR_X0, maxX: STAIR_X1, startX: STAIR_X0, endX: STAIR_X1, dir: 1 };
 const EYE = 1.7;
 const PAL = ['#e8b86d', '#7cc4e8', '#a98de8', '#7fd6a4', '#e88d9b', '#e8d97c', '#ff9f43', '#43d9ff'];
 const uid = () => Math.random().toString(36).slice(2, 9);
@@ -209,12 +212,12 @@ function box(w, h, d, x, y, z, color, place = true) {
   m.position.set(x, y, z); world.add(m); if (place) surfaces.push(m); return m;
 }
 
-function buildSlabWithHole(cx, y, cz, color, hasHole) {
-  if (!hasHole) { box(ROOM_W, 0.2, ROOM_D, cx, y, cz, color, true); return; }
-  const leftW = ROOM_W / 2 + STAIR_X0;
-  const rightW = ROOM_W / 2 - STAIR_X1;
-  const holeW = STAIR_X1 - STAIR_X0;
-  const holeCx = cx + (STAIR_X0 + STAIR_X1) / 2;
+function buildSlabWithHole(cx, y, cz, color, holeSpec) {
+  if (!holeSpec) { box(ROOM_W, 0.2, ROOM_D, cx, y, cz, color, true); return; }
+  const leftW = ROOM_W / 2 + holeSpec.minX;
+  const rightW = ROOM_W / 2 - holeSpec.maxX;
+  const holeW = holeSpec.maxX - holeSpec.minX;
+  const holeCx = cx + (holeSpec.minX + holeSpec.maxX) / 2;
   const northD = ROOM_D / 2 + STAIR_Z0;
   const southD = ROOM_D / 2 - STAIR_Z1;
   box(leftW, 0.2, ROOM_D, cx - ROOM_W / 2 + leftW / 2, y, cz, color, true);
@@ -223,37 +226,38 @@ function buildSlabWithHole(cx, y, cz, color, hasHole) {
   box(holeW, 0.2, southD, holeCx, y, cz + ROOM_D / 2 - southD / 2, color, true);
 }
 
-function buildStairs(cx, cy, cz, accentColor) {
+function buildStairs(cx, cy, cz, gy, accentColor) {
+  const sp = stairSpec(gy);
   const steps = 12;
-  const run = STAIR_X1 - STAIR_X0;
+  const run = sp.maxX - sp.minX;
   const holeD = STAIR_Z1 - STAIR_Z0;
-  const holeCx = cx + (STAIR_X0 + STAIR_X1) / 2;
+  const holeCx = cx + (sp.minX + sp.maxX) / 2;
   const holeCz = cz + (STAIR_Z0 + STAIR_Z1) / 2;
   const stepW = run / steps;
   const stepH = FLOOR_H / steps;
   for (let i = 0; i < steps; i++) {
-    const sx = cx + STAIR_X0 + (i + 0.5) * stepW;
+    const sx = cx + sp.startX + sp.dir * (i + 0.5) * stepW;
     const sy = cy + (i + 0.5) * stepH;
     box(stepW + 0.04, stepH, holeD, sx, sy, holeCz, 0x2e354d, false);
-    box(0.05, 0.03, holeD - 0.08, sx - stepW / 2 + 0.03, cy + (i + 1) * stepH + 0.01, holeCz, accentColor, false);
+    box(0.05, 0.03, holeD - 0.08, sx - sp.dir * (stepW / 2 - 0.03), cy + (i + 1) * stepH + 0.01, holeCz, accentColor, false);
   }
   // Vertical shaft collar between lower ceiling and upper floor
   const collarH = FLOOR_H - ROOM_H;
   const collarY = cy + ROOM_H + collarH / 2;
   box(run + 0.12, collarH, 0.12, holeCx, collarY, cz + STAIR_Z0 - 0.06, 0x262b3d, false);
   box(run + 0.12, collarH, 0.12, holeCx, collarY, cz + STAIR_Z1 + 0.06, 0x262b3d, false);
-  box(0.12, collarH, holeD, cx + STAIR_X0 - 0.06, collarY, holeCz, 0x262b3d, false);
-  box(0.12, collarH, holeD, cx + STAIR_X1 + 0.06, collarY, holeCz, 0x262b3d, false);
-  // Upper-floor safety railings (open on East side at STAIR_X1)
+  box(0.12, collarH, holeD, cx + sp.minX - 0.06, collarY, holeCz, 0x262b3d, false);
+  box(0.12, collarH, holeD, cx + sp.maxX + 0.06, collarY, holeCz, 0x262b3d, false);
+  // Upper-floor safety railings (open on landing side at sp.endX)
   const railY = cy + FLOOR_H + 0.45;
   box(run + 0.06, 0.06, 0.06, holeCx, railY + 0.4, cz + STAIR_Z0, accentColor, false);
   box(run + 0.06, 0.06, 0.06, holeCx, railY + 0.4, cz + STAIR_Z1, accentColor, false);
-  box(0.06, 0.06, holeD, cx + STAIR_X0, railY + 0.4, holeCz, accentColor, false);
-  for (const px of [STAIR_X0, (STAIR_X0 + STAIR_X1) / 2, STAIR_X1]) {
+  box(0.06, 0.06, holeD, cx + sp.startX, railY + 0.4, holeCz, accentColor, false);
+  for (const px of [sp.minX, (sp.minX + sp.maxX) / 2, sp.maxX]) {
     box(0.06, 0.85, 0.06, cx + px, railY, cz + STAIR_Z0, 0x454e70, false);
     box(0.06, 0.85, 0.06, cx + px, railY, cz + STAIR_Z1, 0x454e70, false);
   }
-  box(0.06, 0.85, 0.06, cx + STAIR_X0, railY, holeCz, 0x454e70, false);
+  box(0.06, 0.85, 0.06, cx + sp.startX, railY, holeCz, 0x454e70, false);
   // Stairwell light
   const L = new THREE.PointLight(0xfff0dd, 16, 12, 2);
   L.position.set(holeCx, cy + ROOM_H + 0.5, holeCz);
@@ -296,15 +300,15 @@ function buildWorld() {
     const cx = r.x, cy = r.y ?? 0, cz = r.z, gy = r.gy ?? 0;
     const upper = roomAtGrid(r.gx, r.gz, gy + 1);
     const lower = roomAtGrid(r.gx, r.gz, gy - 1);
-    buildSlabWithHole(cx, cy - 0.1, cz, 0x181c2a, !!lower);
-    buildSlabWithHole(cx, cy + ROOM_H + 0.1, cz, 0x121520, !!upper);
+    buildSlabWithHole(cx, cy - 0.1, cz, 0x181c2a, lower ? stairSpec(gy - 1) : null);
+    buildSlabWithHole(cx, cy + ROOM_H + 0.1, cz, 0x121520, upper ? stairSpec(gy) : null);
 
     buildWallZ(cx, cy, cz - ROOM_D/2, !!roomAtGrid(r.gx, r.gz - 1, gy));
     buildWallZ(cx, cy, cz + ROOM_D/2, !!roomAtGrid(r.gx, r.gz + 1, gy));
     buildWallX(cx - ROOM_W/2, cy, cz, !!roomAtGrid(r.gx - 1, r.gz, gy));
     buildWallX(cx + ROOM_W/2, cy, cz, !!roomAtGrid(r.gx + 1, r.gz, gy));
     
-    if (upper) buildStairs(cx, cy, cz, upper.color);
+    if (upper) buildStairs(cx, cy, cz, gy, upper.color);
 
     // Floor accent line
     box(ROOM_W - 1, 0.02, 0.12, cx, cy + 0.01, cz, r.color, false);
@@ -438,9 +442,10 @@ function walkableY(x, z, feetY) {
   for (const r of S.rooms) {
     const gy = r.gy ?? 0, ry = r.y ?? 0;
     if (!roomAtGrid(r.gx, r.gz, gy + 1)) continue;
-    if (x >= r.x + STAIR_X0 - 0.05 && x <= r.x + STAIR_X1 + 0.05 &&
+    const sp = stairSpec(gy);
+    if (x >= r.x + sp.minX - 0.05 && x <= r.x + sp.maxX + 0.05 &&
         z >= r.z + STAIR_Z0 + m * 0.7 && z <= r.z + STAIR_Z1 - m * 0.7) {
-      const t = Math.max(0, Math.min(1, (x - (r.x + STAIR_X0)) / (STAIR_X1 - STAIR_X0)));
+      const t = Math.max(0, Math.min(1, ((x - r.x) - sp.startX) * sp.dir / (sp.maxX - sp.minX)));
       const sy = ry + t * FLOOR_H;
       if (Math.abs(feetY - sy) <= 0.85) return sy;
     }
@@ -450,15 +455,23 @@ function walkableY(x, z, feetY) {
     const gy = r.gy ?? 0, ry = r.y ?? 0;
     if (Math.abs(feetY - ry) > 0.85) continue;
     if (Math.abs(x - r.x) < ROOM_W/2 - m && Math.abs(z - r.z) < ROOM_D/2 - m) {
-      const hasLower = !!roomAtGrid(r.gx, r.gz, gy - 1);
-      if (hasLower && x > r.x + STAIR_X0 - m && x < r.x + STAIR_X1 &&
-          z > r.z + STAIR_Z0 - m && z < r.z + STAIR_Z1 + m) {
-        continue; // stairwell opening in upper room floor
+      if (roomAtGrid(r.gx, r.gz, gy - 1)) {
+        const dn = stairSpec(gy - 1);
+        const holeX0 = dn.dir === 1 ? dn.minX - m : dn.minX;
+        const holeX1 = dn.dir === 1 ? dn.maxX : dn.maxX + m;
+        if (x > r.x + holeX0 && x < r.x + holeX1 &&
+            z > r.z + STAIR_Z0 - m && z < r.z + STAIR_Z1 + m) {
+          continue; // stairwell opening in upper room floor
+        }
       }
-      const hasUpper = !!roomAtGrid(r.gx, r.gz, gy + 1);
-      if (hasUpper && x > r.x + STAIR_X0 + 0.3 && x < r.x + STAIR_X1 + m &&
-          z > r.z + STAIR_Z0 - m && z < r.z + STAIR_Z1 + m) {
-        continue; // avoid clipping under raised stairs on lower floor
+      if (roomAtGrid(r.gx, r.gz, gy + 1)) {
+        const up = stairSpec(gy);
+        const blkX0 = up.dir === 1 ? up.startX + 0.3 : up.endX - m;
+        const blkX1 = up.dir === 1 ? up.endX + m : up.startX - 0.3;
+        if (x > r.x + blkX0 && x < r.x + blkX1 &&
+            z > r.z + STAIR_Z0 - m && z < r.z + STAIR_Z1 + m) {
+          continue; // avoid clipping under raised stairs on lower floor
+        }
       }
       return ry;
     }
