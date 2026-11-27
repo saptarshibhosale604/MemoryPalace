@@ -24,16 +24,20 @@ button.p{background:#e8b86d;color:#1b1d27}button.d{background:#5a2a35}
 #minimap.visible{display:block}
 #minimap-toggle{position:fixed;right:16px;bottom:250px;background:#2b3252;color:inherit;border:0;border-radius:8px;padding:8px 12px;cursor:pointer;font-size:12px;z-index:10;opacity:.9}
 #minimap-toggle:hover{opacity:1}
+#floor-ctrl{position:fixed;right:120px;bottom:250px;display:flex;align-items:center;gap:4px;background:#0a0c14;border:1px solid #3a4060;border-radius:8px;padding:4px 8px;font-size:12px;z-index:10}
+#floor-ctrl.hidden{display:none}
+#floor-ctrl button{margin:0;padding:2px 7px;font-size:11px;border-radius:5px}
 #minimap-legend{position:fixed;right:16px;bottom:288px;background:#0a0c14;border:1px solid #3a4060;border-radius:6px;padding:6px 10px;font-size:11px;opacity:.85;display:none;z-index:10}
 #minimap-legend.visible{display:block}
 .legend-row{display:flex;align-items:center;gap:6px;margin:2px 0}
 .legend-swatch{width:12px;height:12px;border-radius:2px}
 </style></head><body>
 <canvas id="c"></canvas><div id="cross"></div><div id="tip"></div>
-<div id="help">Click or Numpad (2/4/6/8, 5 level) to look · WASD move · Shift run · N pin card · Enter edit · L link · Ctrl+K search & fly · B arcs · R new room (aim at wall/floor) · F2 rename · M minimap · Esc release mouse</div>
+<div id="help">Click or Numpad (2/4/6/8, 5 level) to look · WASD move · Shift run · N pin card · Enter edit · L link · Ctrl+K search & fly · B arcs · R new room (aim wall/floor/ceiling) · Shift+R room above · T top room · PgUp/PgDn floor · F2 rename · M minimap · Esc release mouse</div>
 
 <!-- Minimap -->
 <canvas id="minimap" class="visible" title="Minimap (M to toggle)"></canvas>
+<div id="floor-ctrl"><button id="fl-dn" title="View lower floor">▼</button><span id="fl-lbl">F1</span><button id="fl-up" title="View upper floor">▲</button></div>
 <button id="minimap-toggle">Minimap (M)</button>
 <div id="minimap-legend" class="visible">
   <div class="legend-row"><div class="legend-swatch" style="background:#e8b86d"></div><span>Rooms</span></div>
