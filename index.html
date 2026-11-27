@@ -1,0 +1,53 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Memory Palace</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#0b0d14;color:#e8e6f0;font:14px system-ui,sans-serif}
+canvas{display:block;width:100%;height:100%}
+#cross{position:fixed;left:50%;top:50%;width:8px;height:8px;margin:-4px;border:1.5px solid #ffffffaa;border-radius:50%;pointer-events:none}
+#tip{position:fixed;left:50%;top:56%;transform:translateX(-50%);padding:4px 10px;border-radius:8px;background:#0008;pointer-events:none;max-width:60%;text-align:center;display:none}
+#help{position:fixed;left:12px;bottom:10px;font-size:12px;opacity:.65;pointer-events:none}
+.ov{position:fixed;inset:0;display:flex;align-items:flex-start;justify-content:center;padding-top:12vh;background:#05060bb0}
+.hidden{display:none}
+.pn{width:min(560px,90vw);background:#171a27;border:1px solid #3a4060;border-radius:12px;padding:16px;box-shadow:0 20px 60px #000a}
+.pn input,.pn textarea{width:100%;box-sizing:border-box;background:#0f1119;color:inherit;border:1px solid #333a55;border-radius:8px;padding:9px;margin:4px 0 10px;font:inherit}
+.pn textarea{height:150px;resize:vertical}
+label{font-size:12px;opacity:.7}
+button{background:#2b3252;color:inherit;border:0;border-radius:8px;padding:8px 14px;margin-right:8px;cursor:pointer}
+button.p{background:#e8b86d;color:#1b1d27}button.d{background:#5a2a35}
+.it{padding:8px 10px;border-radius:6px;cursor:pointer}.it.on{background:#2b3252}
+#bl a{color:#e8b86d;margin-right:10px;cursor:pointer}
+
+/* Minimap */
+#minimap{position:fixed;right:16px;bottom:16px;width:220px;height:220px;background:#0a0c14;border:1px solid #3a4060;border-radius:8px;box-shadow:0 8px 32px #000c;display:none;z-index:10}
+#minimap.visible{display:block}
+#minimap-toggle{position:fixed;right:16px;bottom:250px;background:#2b3252;color:inherit;border:0;border-radius:8px;padding:8px 12px;cursor:pointer;font-size:12px;z-index:10;opacity:.9}
+#minimap-toggle:hover{opacity:1}
+#minimap-legend{position:fixed;right:16px;bottom:288px;background:#0a0c14;border:1px solid #3a4060;border-radius:6px;padding:6px 10px;font-size:11px;opacity:.85;display:none;z-index:10}
+#minimap-legend.visible{display:block}
+.legend-row{display:flex;align-items:center;gap:6px;margin:2px 0}
+.legend-swatch{width:12px;height:12px;border-radius:2px}
+</style></head><body>
+<canvas id="c"></canvas><div id="cross"></div><div id="tip"></div>
+<div id="help">Click to look · WASD move · Shift run · N pin card · Enter edit · L link · Ctrl+K search & fly · B arcs · R new room (aim at wall/floor) · F2 rename · M minimap · Esc release mouse</div>
+
+<!-- Minimap -->
+<canvas id="minimap" class="visible" title="Minimap (M to toggle)"></canvas>
+<button id="minimap-toggle">Minimap (M)</button>
+<div id="minimap-legend" class="visible">
+  <div class="legend-row"><div class="legend-swatch" style="background:#e8b86d"></div><span>Rooms</span></div>
+  <div class="legend-row"><div class="legend-swatch" style="background:#3a4060"></div><span>Corridors</span></div>
+  <div class="legend-row"><div class="legend-swatch" style="background:#ffc861"></div><span>Cards</span></div>
+  <div class="legend-row"><div class="legend-swatch" style="background:#00ff88"></div><span>You</span></div>
+  <div class="legend-row"><div class="legend-swatch" style="background:#ff4444"></div><span>Hover Card</span></div>
+</div>
+
+<div id="ed" class="ov hidden"><div class="pn">
+ <label>Title</label><input id="t">
+ <label>Note (write [[Card Title]] to link)</label><textarea id="b"></textarea>
+ <label>Tags (comma separated)</label><input id="g">
+ <div id="bl" style="margin-bottom:12px"></div>
+ <button class="p" id="sv">Save (Ctrl+Enter)</button><button id="cn">Cancel</button><button class="d" id="dl">Delete</button>
+</div></div>
+<div id="sr" class="ov hidden"><div class="pn"><input id="q" placeholder="Search cards… Enter to fly"><div id="rs"></div></div></div>
+<div id="rn" class="ov hidden"><div class="pn"><label id="rl"></label><input id="ri"></div></div>
+<script type="module" src="renderer.js"></script>
+</body></html>
