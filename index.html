@@ -15,6 +15,9 @@ button{background:#2b3252;color:inherit;border:0;border-radius:8px;padding:8px 1
 button.p{background:#e8b86d;color:#1b1d27}button.d{background:#5a2a35}
 .it{padding:8px 10px;border-radius:6px;cursor:pointer}.it.on{background:#2b3252}
 #bl a{color:#e8b86d;margin-right:10px;cursor:pointer}
+#err{z-index:30}
+#err-msg{color:#ff8a9b;font-weight:600;margin:0 0 10px;word-break:break-word}
+#err-sample{background:#0f1119;border:1px solid #333a55;border-radius:8px;padding:10px;max-height:48vh;overflow:auto;font:12px/1.45 ui-monospace,Consolas,monospace;margin:6px 0 12px;user-select:text;white-space:pre}
 
 /* Minimap */
 #minimap{position:fixed;right:16px;bottom:16px;width:220px;height:220px;background:#0a0c14;border:1px solid #3a4060;border-radius:8px;box-shadow:0 8px 32px #000c;display:none;z-index:10}
@@ -27,7 +30,7 @@ button.p{background:#e8b86d;color:#1b1d27}button.d{background:#5a2a35}
 .legend-swatch{width:12px;height:12px;border-radius:2px}
 </style></head><body>
 <canvas id="c"></canvas><div id="cross"></div><div id="tip"></div>
-<div id="help">Click to look · WASD move · Shift run · N pin card · Enter edit · L link · Ctrl+K search & fly · B arcs · R new room (aim at wall/floor) · F2 rename · M minimap · Esc release mouse</div>
+<div id="help">Click or Numpad (2/4/6/8, 5 level) to look · WASD move · Shift run · N pin card · Enter edit · L link · Ctrl+K search & fly · B arcs · R new room (aim at wall/floor) · F2 rename · M minimap · Esc release mouse</div>
 
 <!-- Minimap -->
 <canvas id="minimap" class="visible" title="Minimap (M to toggle)"></canvas>
@@ -49,5 +52,11 @@ button.p{background:#e8b86d;color:#1b1d27}button.d{background:#5a2a35}
 </div></div>
 <div id="sr" class="ov hidden"><div class="pn"><input id="q" placeholder="Search cards… Enter to fly"><div id="rs"></div></div></div>
 <div id="rn" class="ov hidden"><div class="pn"><label id="rl"></label><input id="ri"></div></div>
+<div id="err" class="ov hidden"><div class="pn">
+ <p id="err-msg"></p>
+ <label>Sample file data (data.json)</label>
+ <pre id="err-sample"></pre>
+ <button class="p" id="err-copy">Copy Sample JSON</button><button id="err-retry">Retry</button>
+</div></div>
 <script type="module" src="renderer.js"></script>
 </body></html>

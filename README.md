@@ -28,6 +28,8 @@ After the install finishes, the app works fully offline.
 | Key / action | What it does |
 |---|---|
 | Click the view | Capture the mouse for looking around |
+| `Numpad 2 / 4 / 6 / 8` (and diagonals `1 / 3 / 7 / 9`) | Look down / left / right / up |
+| `Numpad 5` | Level the view (reset pitch) |
 | `Esc` | Release the mouse |
 | `W A S D` or arrow keys | Walk |
 | `Shift` | Run |

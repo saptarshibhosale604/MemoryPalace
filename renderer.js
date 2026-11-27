@@ -16,8 +16,9 @@ let S = { rooms: [], cards: [] };
 /* Room structure:
    { id, name, color, gx, gz, x, z }  // gx,gz = grid coords; x,z = world coords (center)
 */
-let st; const save = () => { clearTimeout(st); st = setTimeout(() => palace.save(S), 400); };
-addEventListener('beforeunload', () => palace.saveSync(S));
+let st, loaded = false, fatalErr = false;
+const save = () => { if (!loaded) return; clearTimeout(st); st = setTimeout(() => palace.save(S), 400); };
+addEventListener('beforeunload', () => { if (loaded) palace.saveSync(S); });
 
 /* =========== DATA HELPERS =========== */
 const links = c => {
@@ -379,14 +380,16 @@ function flyTo(c) {
   fly = { t: 0, dur: Math.min(2.2, 0.7 + cam.position.distanceTo(to) / 30), from: cam.position.clone(), to, y0: yaw, y1: yaw + dy, p0: pitch, p1: tp };
 }
 
+const clampPitch = v => Math.max(-1.4, Math.min(1.4, v));
 addEventListener('mousemove', e => {
   if (!locked || fly || ui) return;
   yaw -= e.movementX * 0.0022;
-  pitch = Math.max(-1.4, Math.min(1.4, pitch - e.movementY * 0.0022));
+  pitch = clampPitch(pitch - e.movementY * 0.0022);
 });
 document.addEventListener('pointerlockchange', () => { locked = document.pointerLockElement === canvas; });
 canvas.addEventListener('click', () => { if (ui) return; if (!locked) lock(); else if (hover) openEditor(hover); });
 addEventListener('keyup', e => keys.delete(e.code));
+addEventListener('blur', () => keys.clear());
 
 /* =========== PLACE CARD =========== */
 function placeCard() {
@@ -476,6 +479,7 @@ async function renameRoom() {
 
 /* =========== KEY HANDLING =========== */
 addEventListener('keydown', e => {
+  if (fatalErr) return;
   if (ui) {
     if (e.key === 'Escape') closeUI();
     else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !$('#ed').classList.contains('hidden')) saveEd();
@@ -491,6 +495,7 @@ addEventListener('keydown', e => {
   else if (k === 'r') newRoomAtCursor();
   else if (k === 'f2') renameRoom();
   else if (k === 'm') toggleMinimap();
+  else if (e.code === 'Numpad5' && !fly) pitch = 0;
   else if (k === 'escape') linkFrom = null;
 });
 
@@ -568,6 +573,14 @@ function frame(now) {
     yaw = fly.y0 + (fly.y1 - fly.y0) * k; pitch = fly.p0 + (fly.p1 - fly.p0) * k;
     if (fly.t >= 1) fly = null;
   } else if (!ui) {
+    const turnL = keys.has('Numpad4') || keys.has('Numpad7') || keys.has('Numpad1');
+    const turnR = keys.has('Numpad6') || keys.has('Numpad9') || keys.has('Numpad3');
+    const lookU = keys.has('Numpad8') || keys.has('Numpad7') || keys.has('Numpad9');
+    const lookD = keys.has('Numpad2') || keys.has('Numpad1') || keys.has('Numpad3');
+    const rot = 1.8 * dt;
+    if (turnL !== turnR) yaw += (+turnL - +turnR) * rot;
+    if (lookU !== lookD) pitch = clampPitch(pitch + (+lookU - +lookD) * rot);
+
     const f = +(keys.has('KeyW') || keys.has('ArrowUp')) - +(keys.has('KeyS') || keys.has('ArrowDown'));
     const r = +(keys.has('KeyD') || keys.has('ArrowRight')) - +(keys.has('KeyA') || keys.has('ArrowLeft'));
     const sp = (keys.has('ShiftLeft') ? 6 : 3.2) * dt;
@@ -601,9 +614,25 @@ function frame(now) {
   renderMinimap();
 }
 
+$('#err-copy').onclick = () => navigator.clipboard?.writeText($('#err-sample').textContent);
+$('#err-retry').onclick = () => location.reload();
+
 /* =========== INIT =========== */
 (async () => {
-  const d = await palace.load();
+  const res = await palace.load();
+  if (!res?.ok) {
+    const errText = res?.error || 'Error: Data file is not there.';
+    const sampleText = res?.sample || '';
+    console.error(errText);
+    if (sampleText) console.error('Sample data.json:\n' + sampleText);
+    $('#err-msg').textContent = errText;
+    $('#err-sample').textContent = sampleText;
+    fatalErr = true;
+    openUI('#err');
+    return;
+  }
+  loaded = true;
+  const d = res.data;
   S = d?.rooms?.length ? d : seed(); if (!d?.rooms?.length) save();
   // Ensure all rooms have valid, unique grid coords (migration for old/corrupted saves)
   let migrated = false;
